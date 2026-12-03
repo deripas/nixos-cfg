@@ -51,19 +51,31 @@ mv configuration.nix configuration.nix.channels
 git fetch && git switch kolobok
 ```
 
+`mv` обязателен: `configuration.nix` в `.gitignore` старого `main`, а игнорируемые файлы
+`git switch` перезаписывает молча.
+
 1. Сверить `system.stateVersion` в `configuration.nix` (26.05) со значением в `configuration.nix.channels`.
    Если там было что-то кроме импортов и `stateVersion` — перенести в нужный модуль.
-2. `git add hardware-configuration.nix && git commit -m 'kolobok: hardware-configuration'`.
-3. Первая сборка — `nh` ещё не установлен, берём его из nixpkgs:
+2. `git add hardware-configuration.nix && git commit -m 'kolobok: hardware-configuration' && git push`.
+3. Убрать root-каналы **до сборки**: новая конфигурация (`nix.channel.enable = false`)
+   уберёт команду `nix-channel` из системы, а flake каналы не нужны.
+   ```sh
+   sudo nix-channel --list                  # обычно канал называется nixos
+   sudo nix-channel --remove nixos
+   ```
+4. Первая сборка — `nh` ещё не установлен, берём его из nixpkgs:
    ```sh
    nix run 'nixpkgs#nh' -- os boot '/etc/nixos#kolobok'
    ```
    `boot`, а не `switch`: переход на flake заодно обновляет nixpkgs, безопаснее применить после перезагрузки.
-4. Перезагрузиться, убрать root-каналы и старый файл:
-   ```sh
-   sudo nix-channel --remove nixos
-   rm configuration.nix.channels
-   ```
+5. Перезагрузиться и удалить старый файл: `rm configuration.nix.channels`.
+
+Если каналы не убрали до перезагрузки — `nix-channel` есть в store рядом с `nix`:
+
+```sh
+NC="$(dirname "$(readlink -f "$(command -v nix)")")/nix-channel"
+sudo "$NC" --remove nixos
+```
 
 ## Установка с нуля
 
