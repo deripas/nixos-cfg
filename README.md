@@ -1,19 +1,12 @@
 # macOS (nix-darwin)
 
 Конфигурация рабочего Mac на [nix-darwin](https://github.com/nix-darwin/nix-darwin).
-Без flake, на каналах — так же, как NixOS-хосты в этом репозитории.
+Без flake, на каналах.
 
-```
-hosts/macos/
-├── default.nix   # импорты + system.stateVersion
-├── nix.nix       # nix.conf, gc, optimise
-├── pkgs.nix      # системные пакеты
-└── fonts.nix     # шрифты
-```
+Каждая машина живёт в своей ветке репозитория, эта ветка — `macos`.
+Общего кода между ветками нет: нужную правку переносить `git cherry-pick` или руками.
 
-Из `core/` подключается только то, что работает на darwin
-(сейчас `core/development/go.nix`). Остальное в `core/` — NixOS-специфичное
-(boot, networking, desktop, systemd-сервисы), импортировать его нельзя.
+Вся конфигурация — в `configuration.nix`: настройки nix (gc, optimise), системные пакеты, шрифты.
 
 ## Установка с нуля
 
@@ -44,20 +37,12 @@ sudo nix-channel --update
 ### 3. Репозиторий в `/etc/nix-darwin`
 
 nix-darwin по умолчанию берёт `/etc/nix-darwin/configuration.nix`.
-Клонируем репозиторий прямо туда, `configuration.nix` в `.gitignore`:
+Клонируем туда ветку `macos` — `configuration.nix` уже в ней:
 
 ```sh
 sudo mkdir -p /etc/nix-darwin
 sudo chown $(id -nu):staff /etc/nix-darwin
-git clone git@github.com:deripas/nixos-cfg.git /etc/nix-darwin
-
-cat > /etc/nix-darwin/configuration.nix <<'EOF'
-{ ... }:
-
-{
-  imports = [ ./hosts/macos ];
-}
-EOF
+git clone -b macos git@github.com:deripas/nixos-cfg.git /etc/nix-darwin
 ```
 
 ### 4. Первая активация
@@ -99,7 +84,7 @@ darwin-rebuild --list-generations
 ```
 
 GC (`--delete-older-than 14d`, по воскресеньям) и `nix-store --optimise`
-запускаются launchd'ом сами (`hosts/macos/nix.nix`).
+запускаются launchd'ом сами (`configuration.nix`).
 `nix.settings.auto-optimise-store` на macOS не включаем — известны случаи порчи store.
 
 ## Нюансы и поломки
@@ -204,7 +189,7 @@ exec: fork/exec /opt/homebrew/share/google-cloud-sdk/bin/gke-gcloud-auth-plugin:
 
 1. В nix `google-cloud-sdk` идёт без плагинов, их подключают явно:
    `google-cloud-sdk.withExtraComponents [ google-cloud-sdk.components.gke-gcloud-auth-plugin ]`
-   (см. `pkgs.nix`).
+   (см. `configuration.nix`).
 2. В `~/.kube/config` заменить путь на имя:
    ```sh
    sed -i '' 's#/opt/homebrew/share/google-cloud-sdk/bin/gke-gcloud-auth-plugin#gke-gcloud-auth-plugin#g' ~/.kube/config
