@@ -13,6 +13,12 @@
     ];
   };
 
+  # nixpkgs and nix-darwin come from flake.lock, channels are not used
+  nix.channel.enable = false;
+
+  # nh picks this configuration without arguments: `nh darwin switch`
+  environment.variables.NH_DARWIN_FLAKE = "/etc/nix-darwin#macos";
+
   # auto-optimise-store is known to break the store on macOS, use periodic optimise instead
   nix.optimise.automatic = true;
 

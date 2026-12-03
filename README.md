@@ -1,12 +1,21 @@
 # macOS (nix-darwin)
 
 Конфигурация рабочего Mac на [nix-darwin](https://github.com/nix-darwin/nix-darwin).
-Без flake, на каналах.
+На flake: версии nixpkgs и nix-darwin зафиксированы в `flake.lock`, каналы не используются.
 
 Каждая машина живёт в своей ветке репозитория, эта ветка — `macos`.
 Общего кода между ветками нет: нужную правку переносить `git cherry-pick` или руками.
 
-Вся конфигурация — в `configuration.nix`: настройки nix (gc, optimise), системные пакеты, шрифты.
+```
+flake.nix           # входы (nixpkgs, nix-darwin) и единственный выход darwinConfigurations.macos
+flake.lock          # зафиксированные версии входов
+configuration.nix   # настройки nix (gc, optimise), системные пакеты, шрифты
+```
+
+Имя выхода `macos` не зависит от hostname машины. `NH_DARWIN_FLAKE=/etc/nix-darwin#macos`
+задаётся в `configuration.nix`, поэтому `nh darwin switch` работает без аргументов.
+
+Flake видит только файлы, известные git: новый файл сначала `git add`, иначе сборка его не найдёт.
 
 ## Установка с нуля
 
@@ -24,20 +33,7 @@ sh <(curl -L https://nixos.org/nix/install)
 > Determinate Nix installer тоже подходит, но тогда в конфиге нужно
 > `nix.enable = false;` — Nix управляет он, а не nix-darwin.
 
-### 2. Каналы
-
-nix-darwin запускается от root, поэтому каналы — root'овые:
-
-```sh
-sudo nix-channel --add https://nixos.org/channels/nixpkgs-unstable nixpkgs
-sudo nix-channel --add https://github.com/nix-darwin/nix-darwin/archive/master.tar.gz darwin
-sudo nix-channel --update
-```
-
-### 3. Репозиторий в `/etc/nix-darwin`
-
-nix-darwin по умолчанию берёт `/etc/nix-darwin/configuration.nix`.
-Клонируем туда ветку `macos` — `configuration.nix` уже в ней:
+### 2. Репозиторий в `/etc/nix-darwin`
 
 ```sh
 sudo mkdir -p /etc/nix-darwin
@@ -45,43 +41,44 @@ sudo chown $(id -nu):staff /etc/nix-darwin
 git clone -b macos git@github.com:deripas/nixos-cfg.git /etc/nix-darwin
 ```
 
-### 4. Первая активация
+### 3. Первая активация
+
+`darwin-rebuild` и `nh` ещё не установлены, берём `darwin-rebuild` прямо из flake nix-darwin.
+Flakes в свежем Nix выключены — включаем их флагом на одну команду:
 
 ```sh
-sudo nix-build '<darwin>' -A darwin-rebuild
-sudo ./result/bin/darwin-rebuild switch
+sudo nix --extra-experimental-features 'nix-command flakes' \
+  run 'nix-darwin/master#darwin-rebuild' -- switch --flake '/etc/nix-darwin#macos'
 ```
 
 Скорее всего упадёт с `Unexpected files in /etc, aborting activation` —
 установщик Nix дописал свои блоки в `/etc/zshrc` и `/etc/bashrc`.
-nix-darwin чужие файлы не перезаписывает, их нужно убрать с дороги:
+nix-darwin чужие файлы не перезаписывает, их нужно убрать с дороги и повторить команду:
 
 ```sh
 sudo mv /etc/zshrc  /etc/zshrc.before-nix-darwin
 sudo mv /etc/bashrc /etc/bashrc.before-nix-darwin
-sudo ./result/bin/darwin-rebuild switch
 ```
 
 Переименовывать **только** после ошибки: без этих файлов новый шелл не найдёт
 `nix`, пока активация не пройдёт.
 
-Если `darwin-rebuild` не в PATH (активация не завершилась), он есть в собранном профиле:
-
-```sh
-sudo /nix/var/nix/profiles/system/sw/bin/darwin-rebuild switch
-```
-
-После успешного `switch` — новый терминал, дальше просто `sudo darwin-rebuild switch`.
+После успешного `switch` — новый терминал, дальше `nh darwin switch`.
 
 ## Повседневное
 
+`nh` запускать от своего пользователя, не через `sudo`: права для активации он запросит сам.
+
 ```sh
-sudo darwin-rebuild switch          # применить конфиг
-darwin-rebuild build                # только собрать, без sudo/активации
-sudo nix-channel --update && sudo darwin-rebuild switch   # обновить пакеты
-sudo darwin-rebuild switch --rollback                     # откат
+nh darwin switch                    # применить конфиг (покажет diff пакетов)
+nh darwin build                     # только собрать, без активации
+nh darwin switch -u                 # обновить flake.lock и применить
+git commit -m 'flake update' flake.lock   # зафиксировать обновление
+sudo darwin-rebuild switch --rollback     # откат на предыдущее поколение
 darwin-rebuild --list-generations
 ```
+
+Откатить обновление пакетов — вернуть `flake.lock` (`git checkout flake.lock`) и `nh darwin switch`.
 
 GC (`--delete-older-than 14d`, по воскресеньям) и `nix-store --optimise`
 запускаются launchd'ом сами (`configuration.nix`).
@@ -170,7 +167,7 @@ ls -la /etc/zshrc     # должно быть -> /etc/static/zshrc
 ```
 
 Если нет — переименовать `/etc/zshrc` в `.before-nix-darwin` и
-`sudo /nix/var/nix/profiles/system/sw/bin/darwin-rebuild switch`.
+`sudo /nix/var/nix/profiles/system/sw/bin/darwin-rebuild switch --flake '/etc/nix-darwin#macos'`.
 
 ### `/run/current-system` нет после перезагрузки
 
@@ -211,7 +208,7 @@ exec: fork/exec /opt/homebrew/share/google-cloud-sdk/bin/gke-gcloud-auth-plugin:
 Проверить, что имя есть в nixpkgs:
 
 ```sh
-nix-instantiate --eval -E 'with import <nixpkgs> {}; kubectl.name'
+nix eval 'nixpkgs#kubectl.name'
 ```
 
 Порядок переезда: добавить пакеты в конфиг → `switch` → `which -a <cmd>`
