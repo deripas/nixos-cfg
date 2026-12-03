@@ -21,10 +21,10 @@ base/       # на чём стоит машина, меняется редко
   network.nix       NetworkManager, firewall, avahi
   shell.nix         zsh, kitty
   packages.nix      CLI-утилиты, диагностика, пакеты этой машины
+  fonts.nix         шрифты и fontconfig
 
 features/   # что машина умеет
   desktop.nix       KDE, порталы, pipewire, печать, firefox, vlc
-  fonts.nix
   development.nix   go, c, node, python
   gaming.nix        steam, gamemode, gamescope, lutris
   obs.nix
@@ -56,7 +56,7 @@ git fetch && git switch korsar
 2. `git add hardware-configuration.nix configuration.nix && git commit -m 'korsar: hardware, stateVersion'`.
 3. Первая сборка — `nh` ещё не установлен, берём его из nixpkgs:
    ```sh
-   nix run nixpkgs#nh -- os boot '/etc/nixos#korsar'
+   nix run 'nixpkgs#nh' -- os boot '/etc/nixos#korsar'
    ```
    `boot`, а не `switch`: переход на flake заодно обновляет nixpkgs, безопаснее применить после перезагрузки.
 4. Перезагрузиться, убрать root-каналы и старый файл:

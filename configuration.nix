@@ -12,9 +12,9 @@
       ./base/network.nix
       ./base/shell.nix
       ./base/packages.nix
+      ./base/fonts.nix
 
       ./features/desktop.nix
-      ./features/fonts.nix
       ./features/development.nix
       ./features/gaming.nix
       ./features/obs.nix
