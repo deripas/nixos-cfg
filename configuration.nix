@@ -59,13 +59,16 @@
     kubectx
     docker-client
     glab
+    freelens-bin
 
     qpdf
     ghostscript
   ];
 
   fonts.packages = with pkgs; [
+    jetbrains-mono
     nerd-fonts.meslo-lg
+    nerd-fonts.jetbrains-mono
   ];
 
   # Used for backwards compatibility, please read the changelog before changing.
