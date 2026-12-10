@@ -7,6 +7,7 @@
     gcc
     gnumake
     cmake
+    vscode
 
     yarn
     nodejs
