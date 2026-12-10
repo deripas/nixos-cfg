@@ -16,8 +16,10 @@
       noto-fonts-color-emoji
 
       # Полезные Nerd Fonts для терминала и IDE
+      jetbrains-mono
       nerd-fonts.fira-code
       nerd-fonts.jetbrains-mono
+      nerd-fonts.meslo-lg
       nerd-fonts.hack
       nerd-fonts.iosevka
 
