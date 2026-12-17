@@ -10,6 +10,7 @@
       "networkmanager"
       "podman"
       "libvirtd"
+      "adbusers"
     ];
   };
 

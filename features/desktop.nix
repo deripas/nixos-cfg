@@ -33,9 +33,6 @@
     alsa.enable = true;
     alsa.support32Bit = true; # Поддержка 32-битных ALSA-приложений.
     pulse.enable = true;      # Предоставляет совместимость с PulseAudio.
-
-    # если планируете использовать JACK-приложения.
-    jack.enable = true;
   };
 
   # Enable CUPS to print documents.
