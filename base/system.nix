@@ -29,6 +29,8 @@
     flake = "/etc/nixos#server";
   };
 
+  programs.nix-ld.enable = true;
+
   # Укажите ваш часовой пояс.
   time.timeZone = "Europe/Belgrade";
   services.timesyncd.enable = true;
