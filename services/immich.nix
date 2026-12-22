@@ -51,7 +51,6 @@ in
 
     path = lib.mkBefore [
       ffmpeg-strict
-      pkgs.postgresql_18
     ];
 
     serviceConfig = {
