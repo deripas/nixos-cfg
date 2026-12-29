@@ -3,7 +3,7 @@
 {
   environment.systemPackages = (with pkgs; [
     go
-    jetbrains.jdk-21
+    #jetbrains.jdk-21
     maven
     gcc
     gnumake

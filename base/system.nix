@@ -7,11 +7,15 @@
   };
 
   nix.settings = {
-    auto-optimise-store = true;
     experimental-features = [
       "nix-command"
       "flakes"
     ];
+  };
+
+  nix.optimise = {
+    automatic = true;
+    dates = [ "weekly" ];
   };
 
   # nixpkgs comes from flake.lock, channels are not used

@@ -31,7 +31,7 @@
     # медиа
     libheif
     exiftool
-    (ffmpeg-full.override { withUnfree = true; })
+    ffmpeg-full
     immich-go
     immich-cli
     moonlight-qt
